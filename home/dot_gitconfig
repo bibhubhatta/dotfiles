@@ -69,3 +69,9 @@
 
 [delta]
     navigate = true  # use n and N to move between diff sections
+[credential "https://github.com"]
+	helper = 
+	helper = !gh auth git-credential
+[credential "https://gist.github.com"]
+	helper = 
+	helper = !gh auth git-credential
