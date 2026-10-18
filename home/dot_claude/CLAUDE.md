@@ -169,7 +169,7 @@ Before starting a local dev server (`pnpm dev`, `npm run dev`, `vite`, `next dev
 
 **How to check** (run in parallel):
 
-1. `ss -tlnp | grep -E ':(3000|3001|5173|5174|8080|8000|4000|4173)'` — look for common dev ports in use.
+1. Look for common dev ports in use with the tool the OS provides: `ss -tlnp | grep -E ':(3000|3001|5173|5174|8080|8000|4000|4173)'` on Linux, or `lsof -nP -iTCP -sTCP:LISTEN | grep -E ':(3000|3001|5173|5174|8080|8000|4000|4173)'` on macOS (`ss` does not exist there).
 2. Inspect the project's `package.json` `scripts.dev` to identify the specific port, then check that port directly if it's not in the common list.
 3. If a port is bound, `curl -sS -o /dev/null -w '%{http_code}' http://localhost:<port>` to confirm the server is responsive.
 
