@@ -87,13 +87,12 @@ fmt_tokens() {
 }
 
 # Format an epoch as HH:MM, prefixed with the weekday when it's more than
-# 24h away (weekly-window times usually land on another day).
+# 24h away (weekly-window times usually land on another day). jq does the
+# formatting because `date -d` is GNU-only and `date -r` is BSD-only.
 fmt_time() {
-    if (( $1 - $(date +%s) >= 86400 )); then
-        date -d "@$1" '+%a %H:%M'
-    else
-        date -d "@$1" '+%H:%M'
-    fi
+    local fmt='%H:%M'
+    (( $1 - $(date +%s) >= 86400 )) && fmt='%a %H:%M'
+    jq -rn --argjson t "$1" --arg fmt "$fmt" '$t | strflocaltime($fmt)'
 }
 
 # Colorize a 0-100 usage percentage: green <50, yellow <80, red >=80.
