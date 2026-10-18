@@ -2,14 +2,41 @@ name: CI
 
 on:
   push:
-    branches: ["main"]
-
+  pull_request:
   workflow_dispatch:
 
-jobs:
-  test:
-    runs-on: ubuntu-latest
+permissions:
+  contents: read
 
+jobs:
+  apply:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
-      - name: Run chezmoi
-        run: sudo sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply bibhubhatta
+      - uses: actions/checkout@v7
+
+      - name: Install chezmoi
+        run: sh -c "$(curl -fsLS get.chezmoi.io/lb)"
+
+      - name: Apply with scripts
+        if: runner.os == 'Linux'
+        run: ~/.local/bin/chezmoi apply --source "$GITHUB_WORKSPACE" --no-tty --verbose
+
+      # The macOS defaults script deletes whole preference domains and
+      # aborts when one is missing, so scripts stay excluded here until it
+      # is made idempotent. fish is installed directly instead.
+      - name: Apply files only
+        if: runner.os == 'macOS'
+        run: |
+          brew install fish
+          ~/.local/bin/chezmoi apply --source "$GITHUB_WORKSPACE" --no-tty --verbose --exclude=scripts
+
+      - name: Verify
+        run: ~/.local/bin/chezmoi verify --source "$GITHUB_WORKSPACE"
+
+      - name: Start fish
+        run: fish -i -c exit
