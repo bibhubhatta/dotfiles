@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Install the yazi plugins pinned in ~/.config/yazi/package.toml.
+# The hash below makes chezmoi re-run this whenever that file changes;
+# it is the only reason this script is a template.
+# package.toml: {{ include "dot_config/yazi/package.toml" | sha256sum }}
+
+set -euo pipefail
+
+export PATH="$HOME/.local/bin:$PATH"
+
+# yazi, and with it `ya`, comes from mise; the mise-tools script runs first.
+mise exec -- ya pkg install
