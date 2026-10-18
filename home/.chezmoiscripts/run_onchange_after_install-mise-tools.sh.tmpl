@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Install mise and the tools declared in ~/.config/mise/config.toml.
+# The hash below makes chezmoi re-run this whenever that config changes;
+# it is the only reason this script is a template.
+# mise config: {{ include "dot_config/mise/config.toml" | sha256sum }}
+
+set -euo pipefail
+
+export PATH="$HOME/.local/bin:$PATH"
+
+if ! command -v mise >/dev/null 2>&1; then
+  curl -fsSL https://mise.run | sh
+fi
+
+mise install --yes
