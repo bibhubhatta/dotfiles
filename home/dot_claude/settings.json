@@ -84,7 +84,7 @@
   "preferredNotifChannel": "auto",
   "autoCompactEnabled": false,
   "teammateMode": "auto",
-  "remoteControlAtStartup": true,
+  "remoteControlAtStartup": false,
   "inputNeededNotifEnabled": true,
   "agentPushNotifEnabled": true,
   "skipAutoPermissionPrompt": true,
