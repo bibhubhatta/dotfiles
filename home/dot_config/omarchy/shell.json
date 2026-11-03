@@ -27,8 +27,7 @@
           "id": "omarchy.menu"
         },
         {
-          "id": "workspaces-monitor",
-          "type": "qml"
+          "id": "omarchy.workspaces"
         }
       ],
       "right": [
