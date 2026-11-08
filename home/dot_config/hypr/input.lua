@@ -8,5 +8,7 @@
 hl.config({
   input = {
     kb_options = "compose:caps,shift:both_capslock_cancel,altwin:menu_win",
+    -- Faster pointer than Omarchy's default of 0 (range -1.0 to 1.0).
+    sensitivity = 1.0,
   },
 })
