@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""PreToolUse guard for the shell commands Claude Code runs.
+
+Claude Code pipes the pending tool call to this script as JSON. When the
+command breaks a standing rule from the global instructions, the script exits
+with status 2 and explains why on stderr, which Claude Code hands to the model
+instead of running the command.
+
+Rules:
+- git authoring commands (commit, add, rebase, reset) inside a Jujutsu
+  repository: authoring goes through jj.
+
+A rule looks only at command position: the first word of each simple command,
+once quotes are resolved. `rg "git commit"` passes; `cd repo && git commit` is
+caught. This is a guard against habit, not a sandbox. It does not look inside
+`sh -c '...'` strings or shell variables, it reads a heredoc body as if it were
+commands, and it lets through any command the parser cannot read.
+"""
+
+import json
+import os
+import re
+import shlex
+import sys
+from pathlib import Path
+
+DENY = 2  # the exit status Claude Code treats as "block, and show stderr to the model"
+SEPARATORS = ";&|()`\n"  # characters that end one simple command and start the next
+GIT_AUTHORING = {"commit", "add", "rebase", "reset"}
+GIT_OPTIONS_TAKING_A_VALUE = {
+    "-C",
+    "-c",
+    "--git-dir",
+    "--work-tree",
+    "--namespace",
+    "--exec-path",
+}
+
+
+def main():
+    call = json.load(sys.stdin)
+    command = call.get("tool_input", {}).get("command") or ""
+    start = Path(call.get("cwd") or os.getcwd())
+    for words, directory in simple_commands(command, start):
+        reason = violation(words, directory)
+        if reason:
+            print(reason, file=sys.stderr)
+            sys.exit(DENY)
+
+
+def simple_commands(command, start):
+    """Yield (words, directory) for each simple command, following `cd` as it goes."""
+    directory = start
+    for words in split_on_separators(tokenize(command)):
+        while words and is_assignment(words[0]):
+            words = words[1:]
+        if not words:
+            continue
+        if words[0] == "cd" and len(words) > 1:
+            directory = resolve(directory, words[1])
+            continue
+        yield words, directory
+
+
+def violation(words, directory):
+    """Return why this simple command is blocked, or None when it may run."""
+    assert words, "a simple command has at least one word"
+    program, arguments = os.path.basename(words[0]), words[1:]
+    if program == "git":
+        return git_violation(arguments, directory)
+    return None
+
+
+def git_violation(arguments, directory):
+    subcommand, directory = git_subcommand(arguments, directory)
+    if subcommand in GIT_AUTHORING and inside_jj_repo(directory):
+        return (
+            f"Blocked: 'git {subcommand}' in a Jujutsu repository ({directory}). Author through jj instead: "
+            "'jj commit' or 'jj describe' to record, 'jj squash' or 'jj split' to reshape, 'jj rebase' to move, "
+            "'jj restore' to discard. jj has no staging area, so nothing replaces 'git add'. "
+            "Read-only git commands are fine."
+        )
+    return None
+
+
+def git_subcommand(arguments, directory):
+    """Return git's subcommand and the directory it runs in, honouring global options such as -C."""
+    remaining = list(arguments)
+    while remaining and remaining[0].startswith("-"):
+        option = remaining.pop(0)
+        if option in GIT_OPTIONS_TAKING_A_VALUE and remaining:
+            value = remaining.pop(0)
+            if option == "-C":
+                directory = resolve(directory, value)
+    return (remaining[0] if remaining else None), directory
+
+
+def inside_jj_repo(directory):
+    return any((folder / ".jj").is_dir() for folder in (directory, *directory.parents))
+
+
+def tokenize(command):
+    """Split a command line into shell words, with each run of separator characters as its own token."""
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=SEPARATORS)
+    lexer.whitespace = (
+        " \t\r"  # a newline separates commands, so it must not vanish as whitespace
+    )
+    lexer.whitespace_split = True
+    try:
+        return list(lexer)
+    except ValueError:  # unbalanced quotes: unreadable, so not judged
+        return []
+
+
+def split_on_separators(tokens):
+    words = []
+    for token in tokens:
+        if token and set(token) <= set(SEPARATORS):
+            yield words
+            words = []
+        else:
+            words.append(token)
+    yield words
+
+
+def is_assignment(word):
+    return re.match(r"[A-Za-z_][A-Za-z0-9_]*=", word) is not None
+
+
+def resolve(directory, target):
+    return Path(os.path.normpath(directory / os.path.expanduser(target)))
+
+
+if __name__ == "__main__":
+    main()
