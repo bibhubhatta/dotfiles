@@ -129,16 +129,11 @@ The exception is a repo the user doesn't own that already commits another manage
 
 ## Script Structure
 
-When writing a script (Python, Bash, or any language), put the entry point at the **top** of the file and the rest of the functions in **descending order of importance** — high-level/abstract first, low-level utilities last. For Python scripts, end the file with a one-line `if __name__ == "__main__": main()` block.
+In any script, put the entry point at the top and the remaining functions in descending order of importance: what `main` calls directly comes first, the helpers those call come next, and generic utilities (a `die()` wrapper) come last. A reader scanning top to bottom sees the intent first and can stop at any level of detail.
 
-**Why:** "Newspaper style" / stepdown rule — a reader scanning top-to-bottom sees the highest-level intent first (what the script does), then progressively more detail. They can stop reading at any level without missing the big picture. Bottom-up ordering forces readers to build the abstraction in their head before they reach the function that uses it.
-
-**How to apply:**
-
-- Order functions by their position in the call graph relative to `main`: functions called directly by `main` come first; helpers those call come further down; truly-generic utilities (e.g. a `die()`/`error()` wrapper used everywhere) come last.
-- Module-level constants and imports stay above `main` — the rule is about _function_ ordering.
-- In Python this works because function bodies are resolved at call time, not definition time, so `main` can freely reference functions defined later in the file.
-- Keep the trailing `if __name__ == "__main__":` block a one-liner that calls `main()`; don't inline logic there.
+- Imports and module-level constants stay above `main`; the rule is about function order.
+- **Python:** end the file with a one-line `if __name__ == "__main__": main()` and put no logic there. Names are resolved at call time, so `main` can reference functions defined below it.
+- **Bash and fish:** a function must be defined before it runs, so define `main` first and make the call (`main "$@"` / `main $argv`) the last line of the file.
 
 ## Dev Servers
 
