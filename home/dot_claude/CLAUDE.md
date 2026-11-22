@@ -260,6 +260,11 @@ Before starting a local dev server (`pnpm dev`, `npm run dev`, `vite`, `next dev
 
 Only start a new dev server if no existing instance is responding on the expected port. If one is already running, tell the user the URL and skip starting a new one.
 
+## Shell and sudo
+
+- **The user's interactive shell is fish.** Write anything they will paste into their terminal, and anything that configures the shell (functions, abbreviations, config files), in fish syntax. Bash idioms don't fail there, they misbehave: `set -e` erases a variable instead of enabling exit-on-error. Two things do run in bash: commands you execute yourself, and commands the user runs through Claude Code's `!` prefix.
+- **The user runs `sudo` themselves.** Don't invoke it. Hand over a single copy-pasteable command, wrapping anything multi-step in `sudo bash -c '…'` so fish passes the whole block to bash intact. They may not paste the output back, so shape the command so its effect can be checked afterwards, and verify with read-only commands before calling the step done.
+
 ## Source Control
 
 Keep version-control history readable. These rules apply to any VCS the project uses.
