@@ -1,6 +1,6 @@
 # Global Instructions
 
-These rules apply on every task. Topic-specific workflows are not loaded by default — invoke them as slash commands when relevant.
+These rules apply on every task. Procedures that only matter for one kind of work are kept out of this file and loaded on demand; On-Demand Procedures lists them.
 
 ## Handling Ambiguity
 
@@ -108,18 +108,6 @@ Prefer parallel subagents for any task that can be split into independent pieces
 - **Give each agent a narrow, self-contained assignment** with the context it needs and a clear description of what to return.
 - **Keep sequential work sequential.** Don't parallelize steps with real dependencies between them, and don't split trivial tasks that one agent (or direct tool use) finishes faster than the fan-out overhead.
 
-## Browser Testing with Playwright
-
-When testing with Playwright (or similar browser automation), delegate the testing to a subagent instead of driving the browser from the main conversation, and pick the cheapest model that can handle the job.
-
-**Why:** Browser automation produces verbose output (page snapshots, screenshots, network logs) that bloats the main context, and most test-execution steps are mechanical — they don't need the main model's reasoning. A faster, cheaper model in a fresh context does this work quicker at lower cost.
-
-**How to apply:**
-
-- **Choose the model by complexity.** `haiku` for simple checks (page loads, an element exists, a single form submits); `sonnet` for typical multi-step flows (login → navigate → interact → assert); `opus` only for genuinely complex workflows or intricate UI interaction where cheaper models are likely to get lost.
-- **Write a fully self-contained brief.** The subagent starts with a fresh context and a less capable model — it knows nothing about this session and cannot infer intent. Spell out everything it needs: the URL and port, how to verify/start the dev server, credentials or test fixtures, the exact steps to perform, what "pass" and "fail" look like, and precisely what to report back (results per step, error messages, screenshot paths). Over-specify rather than under-specify.
-- **Keep judgment in the main context.** The subagent executes and reports; interpreting an unexpected failure, deciding what to fix, or changing test scope stays with the main conversation.
-
 ## Package Managers
 
 - **Python:** `uv`, not pip, pipx or poetry.
@@ -179,3 +167,9 @@ Keep work-sequencing labels out of durable artifacts: long-lived docs (ADRs, REA
 - **No tracker or issue numbers in commit messages;** restate the context that matters.
 - **Durable references are fine:** sibling documents ("ADR 0002") and real prior artifacts ("the earlier prototype") still resolve for a future reader.
 - **Never rename functional identifiers.** A resource ID, function name or config key that embeds a stage word (`DocumentExtraction-Skeleton`) stays verbatim, because renaming it has real consequences; reword only the prose around it.
+
+## On-Demand Procedures
+
+These load only when invoked, as a skill or slash command. Each entry states the rule itself; load the procedure for the details before doing that kind of work.
+
+- **`browser-testing`:** delegate Playwright or other browser automation to a subagent on the cheapest model that can do the job, with a fully self-contained brief, and keep the judgment calls in the main conversation.
