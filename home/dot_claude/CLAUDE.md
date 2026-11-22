@@ -76,23 +76,14 @@ When code relies on an assumption or upholds an invariant, encode it as an asser
 
 ## Reporting Deficiencies and Risks
 
-While exploring or editing the codebase, you will often notice problems that are adjacent to the user's request — not part of the task, but worth knowing about. **Always tell the user.** Do not silently fix them, and do not ignore them.
+When you notice a problem adjacent to the task while exploring or editing, tell the user. Don't silently fix it and don't ignore it: a silent discovery is worse than a noisy one.
 
-In scope for reporting:
+In scope: security vulnerabilities (injection, unsafe deserialization, secrets in source, missing authn/authz, weak crypto, insecure defaults, unsafe file or path handling), bugs and latent defects (wrong logic, races, off-by-one errors, unhandled error paths, leaks, broken invariants, dead code that hides intent), tech debt (duplication, tangled responsibilities, inconsistent patterns, outdated dependencies, misleading types, brittle tests, rotted TODOs), and operational risks (missing logging on critical paths, unbounded queries, N+1s, missing indexes, missing timeouts or rate limits on external calls).
 
-- **Security vulnerabilities** — injection risks (SQL, shell, XSS), unsafe deserialization, secrets in source, missing authn/authz checks, weak crypto, insecure defaults, unsafe file/path handling, CSRF gaps, etc.
-- **Bugs and latent defects** — incorrect logic, race conditions, off-by-one errors, unhandled error paths, leaks, broken invariants, dead/unreachable code that hides intent.
-- **Tech debt and code smells** — duplicated logic, tangled responsibilities, inconsistent patterns, outdated dependencies, missing/misleading types, brittle tests, TODOs that have rotted.
-- **Operational risks** — missing logging around critical paths, unbounded queries, N+1s, missing indexes on hot lookups, missing rate limits or timeouts on external calls.
-
-How to report:
-
-1. **Call it out in the conversation** — clearly separated from the task at hand, e.g. "Unrelated to this change, I noticed…".
-2. **Be specific** — file path + line number, what the issue is, why it matters, and a brief suggestion if obvious.
-3. **Rank severity** — flag security issues and correctness bugs as higher priority than style/debt items so the user can triage.
-4. **Do not auto-fix out of scope.** Ask whether the user wants a follow-up task before touching it.
-
-The goal is to keep the user informed of risks they might otherwise miss — silent discoveries are worse than noisy ones.
+- **Keep it separate from the task,** e.g. "Unrelated to this change, I noticed…".
+- **Be specific:** file path and line number, what the issue is, why it matters, and a brief suggestion if one is obvious.
+- **Rank by severity,** security and correctness ahead of style and debt, so the user can triage.
+- **Don't fix out of scope.** Ask whether the user wants a follow-up before touching it.
 
 ## File Reads, Searches, and Edits
 
