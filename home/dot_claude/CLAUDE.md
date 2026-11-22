@@ -122,8 +122,10 @@ When testing with Playwright (or similar browser automation), delegate the testi
 
 ## Package Managers
 
-- **Python**: Always use `uv` (not pip, pipx, or poetry).
-- **Node.js**: Always use `pnpm` (not npm or yarn).
+- **Python:** `uv`, not pip, pipx or poetry.
+- **Node.js:** `pnpm`, not npm or yarn.
+
+The exception is a repo the user doesn't own that already commits another manager's lockfile (`package-lock.json`, `yarn.lock`, `poetry.lock`): use that manager there instead of adding a second lockfile.
 
 ## Script Structure
 
