@@ -9,6 +9,9 @@ instead of running the command.
 Rules:
 - git authoring commands (commit, add, rebase, reset) inside a Jujutsu
   repository: authoring goes through jj.
+- npm, npx, yarn, pip, pipx and poetry: Node tooling goes through pnpm and
+  Python tooling through uv, except in a repository that already commits the
+  other manager's lockfile.
 
 A rule looks only at command position: the first word of each simple command,
 once quotes are resolved. `rg "git commit"` passes; `cd repo && git commit` is
@@ -34,6 +37,17 @@ GIT_OPTIONS_TAKING_A_VALUE = {
     "--work-tree",
     "--namespace",
     "--exec-path",
+}
+# Replaced package managers: what to use instead, and the lockfile whose presence
+# shows that a repository already depends on the replaced one.
+REPLACED_PACKAGE_MANAGERS = {
+    "npm": ("pnpm", "package-lock.json"),
+    "npx": ("pnpm dlx", "package-lock.json"),
+    "yarn": ("pnpm", "yarn.lock"),
+    "pip": ("uv pip", None),
+    "pip3": ("uv pip", None),
+    "pipx": ("uv tool or uvx", None),
+    "poetry": ("uv", "poetry.lock"),
 }
 
 
@@ -68,6 +82,10 @@ def violation(words, directory):
     program, arguments = os.path.basename(words[0]), words[1:]
     if program == "git":
         return git_violation(arguments, directory)
+    if program.startswith("python") and arguments[:2] == ["-m", "pip"]:
+        program = "pip"
+    if program in REPLACED_PACKAGE_MANAGERS:
+        return package_manager_violation(program, directory)
     return None
 
 
@@ -97,6 +115,26 @@ def git_subcommand(arguments, directory):
 
 def inside_jj_repo(directory):
     return any((folder / ".jj").is_dir() for folder in (directory, *directory.parents))
+
+
+def package_manager_violation(program, directory):
+    replacement, lockfile = REPLACED_PACKAGE_MANAGERS[program]
+    if lockfile and repository_has(directory, lockfile):
+        return None
+    reason = f"Blocked: '{program}'. Use '{replacement}': Node tooling goes through pnpm and Python tooling through uv."
+    if lockfile:
+        reason += f" The guard lets '{program}' through in a repository that already commits {lockfile}."
+    return reason
+
+
+def repository_has(directory, filename):
+    """True when `filename` is in `directory` or an ancestor, looking no higher than the repository root."""
+    for folder in (directory, *directory.parents):
+        if (folder / filename).exists():
+            return True
+        if (folder / ".git").exists() or (folder / ".jj").exists():
+            return False
+    return False
 
 
 def tokenize(command):
