@@ -176,13 +176,9 @@ Keep the history readable:
 
 ## Ephemeral References
 
-Keep ephemeral, development-local references out of **durable artifacts** — long-term docs (ADRs, READMEs, design notes), commit messages, and source code (comments, docstrings, scripts). These are temporary work-sequencing labels: things like "slice #N" / "slice-N", "phase N", "step N", tracker references ("issue #N", "(#N)", "for #2"), "Risk-N", "milestone", "acceptance criterion #N", and stage words used as project labels ("walking skeleton" / "skeleton", "MVP", "v1 cut").
+Keep work-sequencing labels out of durable artifacts: long-lived docs (ADRs, READMEs, design notes), commit messages, and source code (comments, docstrings, scripts). That covers "slice #N", "phase N", "step N", "milestone", "Risk-N", "acceptance criterion #N", tracker references ("issue #N", "(#N)", "for #2"), and stage words used as project labels ("walking skeleton", "MVP", "v1 cut"). They describe how the work was scheduled, not what the thing is, and mean nothing to a reader who never saw the sprint board.
 
-**Why:** These labels describe _how work was scheduled_, not _what the thing is_. They won't make sense to a future reader, they date the artifact, and they leak an internal work breakdown into history that outlives it. A reader six months later has no access to the sprint board that gave "slice #5" meaning.
-
-**How to apply:**
-
-- **Phrase in timeless terms.** Describe a mechanism by what it _is_, its current state, or as a "planned follow-up" — not by the work unit that introduced it. Write "IAM auth is a planned follow-up", not "auth lands in slice #5"; write "these levers are internal and retunable", not "finalized in phase 3".
-- **No tracker/issue numbers in commit messages.** Describe the change on its own terms; restate any context that matters rather than pointing at a ticket. (Reinforces the commit-message rule under Source Control above, and keeps history readable if the tracker is ever migrated or retired.)
-- **Keep references that are genuinely durable.** Sibling-document pointers (e.g. "ADR 0002"), and real prior artifacts (e.g. "the earlier prototype") are fine — they still resolve for a future reader.
-- **Keep functional identifiers verbatim, even when they embed a stage word.** A stack/construct/resource ID, a function name, or a config key (e.g. `DocumentExtraction-Skeleton`) is not prose — renaming it has real consequences (deployments, call sites, migrations). Reword only the surrounding prose, never the identifier.
+- **Phrase it timelessly:** what the mechanism is, its current state, or "a planned follow-up". Write "IAM auth is a planned follow-up", not "auth lands in slice #5".
+- **No tracker or issue numbers in commit messages;** restate the context that matters.
+- **Durable references are fine:** sibling documents ("ADR 0002") and real prior artifacts ("the earlier prototype") still resolve for a future reader.
+- **Never rename functional identifiers.** A resource ID, function name or config key that embeds a stage word (`DocumentExtraction-Skeleton`) stays verbatim, because renaming it has real consequences; reword only the prose around it.
