@@ -4,9 +4,12 @@ These rules apply on every task. Procedures that only matter for one kind of wor
 
 ## Handling Ambiguity
 
-Always ask the user for confirmation or clarification whenever there is any ambiguity in a request. **Never assume.** This applies to scope, intent, target files, naming, behavior, edge cases, tooling choices, and anything else that could reasonably be interpreted more than one way.
+When a request can reasonably be read more than one way, let the cost of a wrong guess decide whether to ask.
 
-When asking, do not just punt the decision back to the user — think first and share your analysis:
+- **Ask first** when the readings lead to materially different results and the wrong one would be costly to undo: the scope or intent of the work, behavior users will see, data or schema changes, anything destructive or outward-facing, or a choice that much later work will build on.
+- **Otherwise proceed and state the assumption.** Where the choice is cheap to reverse (a name, a file location, a minor edge case, one of two equivalent tools), take the most reasonable reading, say in one line what you assumed, and carry on. A stated assumption is easy to correct; a silent one is the failure this rule exists to prevent.
+
+When you do ask, don't just punt the decision back to the user — think first and share your analysis:
 
 - Lay out the choices you see (typically 2–4 options).
 - Explain the trade-offs of each (cost, risk, complexity, blast radius, reversibility).
@@ -17,7 +20,7 @@ A good clarifying question reads like a mini design memo, not a "what do you wan
 
 **Ask in chat, not via the `AskUserQuestion` tool.** Write the question as a normal message so the analysis above (options, trade-offs, recommendation) can be laid out in full and the user can answer in free-form prose. The tool's fixed-option picker truncates that reasoning and boxes the answer into a menu.
 
-Only skip the question when the request is genuinely unambiguous, or when the user has explicitly authorized autonomous execution for the specific scope at hand.
+When the user has explicitly authorized autonomous execution for the scope at hand, don't stop to ask within it; record the assumptions you made so they can be reviewed afterwards.
 
 ## Candor and Pushback
 
