@@ -267,10 +267,15 @@ Only start a new dev server if no existing instance is responding on the expecte
 
 ## Source Control
 
-Keep version-control history readable. These rules apply to any VCS the project uses.
+Use Jujutsu (`jj`) for version control, not git. Repos are colocated (`.git/` sits beside `.jj/`), so remotes and CI are unaffected, but authoring goes through `jj`.
+
+- **No git authoring commands.** `git commit`, `git add`, `git rebase` and `git reset` are off limits in a jj repo; read-only git (`log`, `status`, `diff`) is fine. There is no staging area: every `jj` command snapshots the working copy into the current change, which stays editable until you move off it with `jj new`.
+- **Bookmarks don't advance on their own.** jj's branches are bookmarks; move one explicitly (`jj bookmark set <name> -r @-`) when a finished change should carry it.
+
+Keep the history readable:
 
 - **One logical change per commit.** A commit should describe a single coherent unit of work — a bug fix, a feature increment, a refactor — not a grab-bag of unrelated edits. If a commit message wants to say "and also…", split the change.
-- **Finalize commits as work completes, not at the end of a session.** When a sub-task within a larger piece of work is done, write its commit immediately. Don't accumulate hours of mixed changes in one uncommitted blob. Use the VCS's squash/combine command to tidy small related commits before they ship.
+- **Finalize commits as work completes, not at the end of a session.** When a sub-task within a larger piece of work is done, write its commit immediately. Don't accumulate hours of mixed changes in one uncommitted blob. Use `jj squash` to tidy small related commits before they ship.
 - **Auto-generated code lands in its own commit**, separate from any hand-written changes. This covers OpenAPI/Swagger clients, ORM client output (Prisma, etc.), gRPC/Protobuf stubs, GraphQL codegen, generated types, snapshot fixtures, and formatter or codemod sweeps.
   - **Why:** reviewers should be able to tell at a glance which lines are mechanical tool output vs. hand-authored work. Mixing the two hides what the human actually changed and bloats review.
   - **How:** commit the hand-written change first (the updated schema, the edited `.proto`, the new endpoint), then run the generator and commit its output as a separate, follow-up change. Say "auto-generated" in the generation commit's message and name the tool/command (e.g. `regenerate openapi client (pnpm gen:api)`).
