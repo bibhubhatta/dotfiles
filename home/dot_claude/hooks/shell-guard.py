@@ -12,6 +12,7 @@ Rules:
 - npm, npx, yarn, pip, pipx and poetry: Node tooling goes through pnpm and
   Python tooling through uv, except in a repository that already commits the
   other manager's lockfile.
+- sudo: the user runs privileged commands themselves.
 
 A rule looks only at command position: the first word of each simple command,
 once quotes are resolved. `rg "git commit"` passes; `cd repo && git commit` is
@@ -80,6 +81,12 @@ def violation(words, directory):
     """Return why this simple command is blocked, or None when it may run."""
     assert words, "a simple command has at least one word"
     program, arguments = os.path.basename(words[0]), words[1:]
+    if program == "sudo":
+        return (
+            "Blocked: 'sudo'. The user runs privileged commands themselves. Give them one copy-pasteable command, "
+            "with multi-step work wrapped in sudo bash -c '...' so their fish shell passes it to bash intact, "
+            "then verify the result with read-only checks."
+        )
     if program == "git":
         return git_violation(arguments, directory)
     if program.startswith("python") and arguments[:2] == ["-m", "pip"]:
