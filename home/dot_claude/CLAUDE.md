@@ -123,18 +123,6 @@ In any script, put the entry point at the top and the remaining functions in des
 - **Python:** end the file with a one-line `if __name__ == "__main__": main()` and put no logic there. Names are resolved at call time, so `main` can reference functions defined below it.
 - **Bash and fish:** a function must be defined before it runs, so define `main` first and make the call (`main "$@"` / `main $argv`) the last line of the file.
 
-## Dev Servers
-
-Before starting a local dev server (`pnpm dev`, `npm run dev`, `vite`, `next dev`, etc.), always check whether one is already running. A dev server is often already up in another terminal or a previous background shell.
-
-**How to check** (run in parallel):
-
-1. Look for common dev ports in use with the tool the OS provides: `ss -tlnp | grep -E ':(3000|3001|5173|5174|8080|8000|4000|4173)'` on Linux, or `lsof -nP -iTCP -sTCP:LISTEN | grep -E ':(3000|3001|5173|5174|8080|8000|4000|4173)'` on macOS (`ss` does not exist there).
-2. Inspect the project's `package.json` `scripts.dev` to identify the specific port, then check that port directly if it's not in the common list.
-3. If a port is bound, `curl -sS -o /dev/null -w '%{http_code}' http://localhost:<port>` to confirm the server is responsive.
-
-Only start a new dev server if no existing instance is responding on the expected port. If one is already running, tell the user the URL and skip starting a new one.
-
 ## Shell and sudo
 
 - **The user's interactive shell is fish.** Write anything they will paste into their terminal, and anything that configures the shell (functions, abbreviations, config files), in fish syntax. Bash idioms don't fail there, they misbehave: `set -e` erases a variable instead of enabling exit-on-error. Two things do run in bash: commands you execute yourself, and commands the user runs through Claude Code's `!` prefix.
@@ -173,3 +161,4 @@ Keep work-sequencing labels out of durable artifacts: long-lived docs (ADRs, REA
 These load only when invoked, as a skill or slash command. Each entry states the rule itself; load the procedure for the details before doing that kind of work.
 
 - **`browser-testing`:** delegate Playwright or other browser automation to a subagent on the cheapest model that can do the job, with a fully self-contained brief, and keep the judgment calls in the main conversation.
+- **`dev-server`:** before starting a local dev server, check whether one is already listening on the project's port and responding; if so, report its URL and use it instead of starting another.
