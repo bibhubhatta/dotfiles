@@ -33,7 +33,7 @@ Speak up freely when something seems like a bad idea, or when a better alternati
 Always weigh the quality of the code you write or modify. Before settling on an implementation, ask whether a simpler alternative achieves the same result.
 
 - **Prefer the simpler path.** If a change introduces new abstractions, indirection, configuration, dependencies, or state, justify why a more direct approach won't work. "Three similar lines" usually beats a premature abstraction; an inline conditional usually beats a new helper used once.
-- **Question added complexity.** Watch for: unnecessary layers, generalized utilities for a single caller, defensive code for impossible states, options/flags with no second consumer, and patterns copied from elsewhere without checking whether they fit here.
+- **Question added complexity.** Watch for: unnecessary layers, generalized utilities for a single caller, handling logic for states that can't occur (assert those instead; see Assumptions and Invariants as Assertions), options/flags with no second consumer, and patterns copied from elsewhere without checking whether they fit here.
 - **Surface the trade-off when it's real.** If the simpler option has meaningful downsides (e.g. duplication that will clearly proliferate, a perf cliff), name both options and your recommendation per the "Handling Ambiguity" rules — don't silently pick the heavier one.
 - **Match the task's scope.** A bug fix shouldn't expand into a refactor. If you spot cleanup that's tempting but out-of-scope, note it (see below) instead of doing it.
 
@@ -65,18 +65,14 @@ Every tool a repository's workflows invoke is declared in that repo's `mise.toml
 
 ## Assumptions and Invariants as Assertions
 
-Whenever you write or modify code that relies on an assumption or upholds an invariant, encode it as an assertion in the code itself — not as a comment, and not as unstated knowledge. If something "should never happen" or "must always be true here," make the code say so and fail loudly when it isn't.
+When code relies on an assumption or upholds an invariant, encode it as an assertion in the code, not as a comment or unstated knowledge. Comments drift; an assertion states the intent and checks it at runtime, so a violation fails at its source instead of as corrupted state layers away.
 
-**Why:** Comments drift, but assertions are evaluated during runtime, stating intent and verifying it. This prevents corrupted state and confusing errors layers away.
-
-**How to apply:**
-
-- **Assert what you assume.** Preconditions on entry (arguments are in range, required fields present), postconditions before return (the result satisfies what callers depend on), loop invariants, and state invariants after a mutation. When you write "this can't be null/empty/negative here," add the assertion that proves it.
-- **Cover the "impossible" branch.** Exhaustive `switch`/`match` defaults, `else` arms, and unreachable code should assert-and-fail (e.g. an `assertNever`/`unreachable` helper) rather than silently falling through — so an added enum case or unexpected value is caught immediately.
-- **Assertions are for bugs, not for expected runtime conditions.** Never use an assertion to validate external input, user data, network responses, or anything that can legitimately fail at runtime — those need real error handling (raised/returned errors), because assertions express "this is a programming error if false." This distinction matters because assertions can be disabled in production (`python -O`, `-ea` off on the JVM, `NDEBUG` in C, release-build stripping): an assertion must never be the only thing guarding a real failure path, and code inside an assertion must be **side-effect-free**.
-- **Make the failure legible.** Give each assertion a short message stating the violated assumption ("offset must be within buffer"), so the failure explains itself without a debugger.
-- **Use the language's idiom.** Python `assert cond, "msg"`; TypeScript/JS a throwing `invariant(...)`/`assert(...)` helper or asserting functions; Rust `assert!`/`debug_assert!`; Go an explicit `if !cond { panic(...) }`; Java `assert`/`Objects.requireNonNull` as appropriate. Match whatever the codebase already uses.
-- **Don't over-assert.** Skip assertions the type system already guarantees, and don't restate a check the very next line performs. The target is genuine, load-bearing assumptions — not noise.
+- **Assert what you assume:** preconditions on entry, postconditions callers depend on, loop invariants, state invariants after a mutation. Where you would write "this can't be null/empty/negative here", write the assertion that proves it.
+- **Impossible branches assert and fail.** Exhaustive `switch`/`match` defaults, `else` arms and unreachable code get an `assertNever`/`unreachable`-style failure, not a silent fall-through and not handling logic, so an added enum case or unexpected value is caught immediately.
+- **Assertions are for bugs, not expected runtime conditions.** External input, user data, network responses and anything else that can legitimately fail need real error handling. Assertions can be disabled in production (`python -O`, a JVM without `-ea`, `NDEBUG`), so one must never be the only guard on a real failure path, and the asserted expression must be side-effect-free.
+- **Give each assertion a short message** naming the violated assumption ("offset must be within buffer").
+- **Use the codebase's idiom:** Python `assert cond, "msg"`; a throwing `invariant`/`assert` helper in TypeScript/JS; Rust `assert!`/`debug_assert!`; an explicit `panic` in Go; Java `assert`/`Objects.requireNonNull`.
+- **Don't over-assert.** Skip what the type system already guarantees or the next line already checks.
 
 ## Reporting Deficiencies and Risks
 
