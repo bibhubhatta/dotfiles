@@ -51,69 +51,17 @@ Code, scripts, configuration and docs you write must work on machines other than
 
 ## Repository Toolchain and Self-Containment
 
-Every tool needed to work in a repository must be declared in that
-repository's `mise.toml`, and the repository should be self-contained
-wherever possible: a fresh clone plus `mise install` and the documented
-bootstrap command yields a working environment, borrowing nothing from
-the machine it happens to be on.
+Every tool a repository's workflows invoke is declared in that repo's `mise.toml`, so a fresh clone plus `mise install` and the documented bootstrap command gives a working environment. A tool that merely happens to be on this machine works here, then fails for teammates or CI as a "command not found" or version mismatch far from the cause.
 
-**Why:** A tool that is merely present on this machine — from the global
-mise config, an OS package, or a one-off install — works here and then
-fails for teammates, in CI, or on a future machine, usually as a
-"command not found" or a version mismatch far from the cause. Declaring
-the toolchain in the repo versions it with the code that depends on it
-and makes setup one reviewable, reproducible command.
-
-**How to apply:**
-
-- **Declare every tool the repo's workflows invoke.** Language runtimes,
-  package managers (`uv`, `pnpm` — see Package Managers), task runners,
-  linters, formatters, code generators, and any CLI called from a script,
-  task, hook, or CI job (`terraform`, `aws-cli`, `jq`, …) go under
-  `[tools]` in the repo's `mise.toml`.
-- **Being on `PATH` proves nothing.** The global mise config and system
-  packages make many tools available everywhere. Before a script, task,
-  or doc relies on a tool, confirm the repo itself requests it:
-  `mise ls --project` lists only what the project's own config declares.
-- **Add a missing tool in the same change that first uses it.** Run
-  `mise use <tool>@<version>` from the repo root (it creates `mise.toml`
-  if the repo has none). Never install a tool globally or system-wide to
-  get unblocked.
-- **Pin versions.** No `latest` in a repo's `mise.toml` — request an
-  explicit version, and commit `mise.lock` with it when the repo uses a
-  lockfile (it ships with the manifest change, per Source Control).
-- **Don't duplicate what the package manager already declares.** Dev
-  dependencies run through `uv run` / `pnpm exec` (pytest, eslint, …)
-  are already declared and locked in the repo; leave them there. mise
-  supplies the runtime and the package manager that install them.
-- **Project tools, not personal ones.** Editors, shells, prompts, and the
-  search tools used to explore code stay in personal config — unless a
-  repo script, task, hook, or CI job invokes them, which makes them
-  project tools.
-- **Keep what the workflow depends on inside the repo.** Scripts, tasks,
-  hooks, and tool configuration live in the repo — not in personal
-  dotfiles, shell aliases or functions, global config files, or sibling
-  checkouts. Point tools at in-repo config through `[env]` in
-  `mise.toml` (e.g. `AWS_CONFIG_FILE = "{{config_root}}/.aws/config"`)
-  instead of editing global files such as `~/.aws/config`.
-  Machine-specific overrides go in an untracked `mise.local.toml`, and
-  `mise.toml` is committed, so it never holds secrets (see Portability
-  of Code and Docs).
-- **Document what can't be self-contained.** System packages, the Docker
-  daemon, drivers, cloud accounts and credentials, and external services
-  can't live in the repo. List them as prerequisites in the README so
-  they aren't discovered by failure.
-- **Verify before finishing.** Every tool invoked by the scripts, tasks,
-  hooks, CI config, and docs you touched must appear in
-  `mise ls --project` or be a locked project dependency. One that
-  resolves only through the global config or the system is a bug unless
-  it falls under an exception.
-- **Exceptions.** Repos that already manage their toolchain another way
-  (Nix, devcontainers, a team-mandated setup) or that the user doesn't
-  own: follow the existing mechanism and raise the gap per Handling
-  Ambiguity instead of introducing mise unprompted. Dotfiles/system-config
-  repos, whose job is to provision the machine itself. Genuinely
-  single-use scratch files.
+- **Declare what the repo invokes:** runtimes, package managers (`uv`, `pnpm`), task runners, linters, formatters, generators, and any CLI called from a script, task, hook, CI job or doc (`terraform`, `aws-cli`, `jq`, …). Personal tools (editor, shell, search) stay out unless a repo workflow calls them.
+- **Being on `PATH` proves nothing.** The global mise config and system packages supply many tools everywhere; `mise ls --project` shows what the repo itself declares.
+- **Add a missing tool in the change that first uses it,** with `mise use <tool>@<version>` from the repo root. Don't install globally or system-wide to get unblocked.
+- **Pin versions.** No `latest`; commit `mise.lock` with the manifest change when the repo uses one.
+- **Don't duplicate the package manager.** Dev dependencies run through `uv run` / `pnpm exec` are already declared and locked; mise supplies only the runtime and the package manager that install them.
+- **Keep workflow dependencies in the repo.** Scripts, tasks, hooks and tool config live there, not in personal dotfiles, shell aliases, global config files or sibling checkouts. Point tools at in-repo config through `[env]` in `mise.toml` (e.g. `AWS_CONFIG_FILE = "{{config_root}}/.aws/config"`) rather than editing global files such as `~/.aws/config`. Machine-specific overrides go in an untracked `mise.local.toml`; `mise.toml` is committed, so it never holds secrets.
+- **List what can't be self-contained** (system packages, the Docker daemon, drivers, cloud accounts and credentials, external services) as README prerequisites, so they aren't discovered by failure.
+- **Before finishing, check** that every tool invoked by the scripts, tasks, hooks, CI config and docs you touched appears in `mise ls --project` or is a locked project dependency.
+- **Exceptions:** repos that manage their toolchain another way (Nix, devcontainers, a team-mandated setup) or that the user doesn't own: follow the existing mechanism and raise the gap instead of introducing mise unprompted. Also dotfiles/system-config repos, whose job is to provision the machine, and single-use scratch files.
 
 ## Assumptions and Invariants as Assertions
 
