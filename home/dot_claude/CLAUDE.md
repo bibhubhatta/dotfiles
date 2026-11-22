@@ -39,53 +39,15 @@ Always weigh the quality of the code you write or modify. Before settling on an 
 
 ## Portability of Code and Docs
 
-Any code, script, configuration, or documentation you write must work on
-machines other than the one you're running on. Never bake in references
-specific to the current machine — absolute home paths, the local username
-or hostname, local IPs, locally-installed tool paths, or OS-specific
-assumptions. Anything machine- or environment-specific must be parameterized.
+Code, scripts, configuration and docs you write must work on machines other than this one. Don't bake in the local username, hostname, home path, IPs, tool install paths or OS-specific assumptions: details absorbed during a session break silently for teammates, in CI or on the next machine, and leak the environment into shared history.
 
-**Why:** Artifacts written during a session absorb details discovered on
-this machine (paths, ports, usernames) and then break silently for
-teammates, in CI, or on a future machine. Hardcoded personal paths also
-leak environment details into shared history.
-
-**How to apply:**
-
-- **Parameterize, don't hardcode.** Machine-specific values come from, in
-  order of preference: environment variables with sensible defaults, CLI
-  arguments, or a config file. Code reads them; it never embeds them.
-- **Env/config files are the designated home for machine-specific values —
-  paired with a committed template.** The local file (`.env`) holds real
-  values and stays untracked; commit a `.env.example` / `config.sample.*`
-  documenting every key with placeholder values.
-- **In projects with a build step, classify every key in the template.**
-  Group or annotate keys in `.env.example` along two axes: when the value
-  is consumed (build time, runtime, or both — a build-time value is baked
-  into the artifact and won't change without a rebuild) and whether it's a
-  secret or exposed (for frontend builds, server-only vs client-bundle).
-  Follow the framework's existing convention (`NEXT_PUBLIC_*`, `VITE_*`)
-  rather than inventing a parallel naming scheme.
-- **Secrets are runtime-only.** Never supply a secret as a build-time
-  value — it gets baked into image layers or the client bundle. Inject
-  secrets at runtime via the platform's secret mechanism.
-- **Derive paths, don't spell them.** Use `~`/`$HOME` expansion
-  (`Path.home()`, `os.path.expanduser`), XDG variables, or paths relative
-  to the repo root or the script's own location — never `/home/<user>/...`
-  literals.
-- **Docs use placeholders.** Write `<project-root>`, `<your-api-key>`,
-  `example.com` — not the actual local path, key, or internal hostname.
-  Ports and URLs in examples are the project's documented defaults.
-- **Don't over-parameterize.** The target is machine-specific values, not
-  every constant. A genuinely universal value needs no knob (see Code
-  Quality and Simplicity).
-- **Verify before finishing.** Scan produced files for the current
-  username, hostname, and home-directory path; any hit is a bug unless it
-  falls under an exception.
-- **Exceptions.** Dotfiles/system-config repos where machine specificity is
-  the point (parameterize with the repo's own mechanism, e.g. chezmoi
-  templates), and genuinely single-use scratch files that won't be
-  committed or shared. When in doubt, parameterize.
+- **Parameterize machine-specific values.** In order of preference: environment variables with sensible defaults, CLI arguments, a config file. Values that are the same everywhere need no knob.
+- **Derive paths.** Use `~`/`$HOME`, XDG variables, or paths relative to the repo root or the script's own location; never a `/home/<user>/…` literal.
+- **Pair local config with a committed template.** Real values live in an untracked `.env`; a committed `.env.example` / `config.sample.*` documents every key with placeholders. In projects with a build step, annotate each key with when it is consumed (build time, runtime, or both) and whether it is secret or exposed, following the framework's convention (`NEXT_PUBLIC_*`, `VITE_*`).
+- **Secrets are runtime-only.** A secret supplied at build time is baked into image layers or the client bundle; inject it through the platform's secret mechanism.
+- **Docs use placeholders** (`<project-root>`, `<your-api-key>`, `example.com`) and the project's documented default ports and URLs.
+- **Before finishing, scan what you produced** for the current username, hostname and home path. A hit is a bug unless an exception applies.
+- **Exceptions:** dotfiles and system-config repos, where machine specificity is the point (parameterize with the repo's own mechanism, e.g. chezmoi templates), and single-use scratch files that won't be committed or shared. When in doubt, parameterize.
 
 ## Repository Toolchain and Self-Containment
 
