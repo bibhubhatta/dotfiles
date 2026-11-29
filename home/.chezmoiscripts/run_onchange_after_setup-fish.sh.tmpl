@@ -1,34 +1,90 @@
 #!/usr/bin/env bash
-# Install fish and set it as the default login shell.
+# Install fish 4 or newer and set it as the default login shell.
+# The vendored fzf.fish plugin and the abbreviation flags in conf.d need fish 4.
 
 set -euo pipefail
 
-if ! command -v fish >/dev/null 2>&1; then
+readonly MIN_FISH_MAJOR=4
+
+main() {
+  if ! fish_is_current; then
+    install_fish
+  fi
+  fish_is_current ||
+    die "fish is still older than $MIN_FISH_MAJOR after installing; update the system packages and apply again"
+  set_login_shell
+}
+
+# True when fish is installed and at least MIN_FISH_MAJOR.
+fish_is_current() {
+  command -v fish >/dev/null 2>&1 || return 1
+  local version major
+  version="$(fish --version)" # e.g. "fish, version 4.1.2"
+  major="${version##* }"
+  major="${major%%.*}"
+  [[ "$major" =~ ^[0-9]+$ ]] || die "cannot parse the fish version from: $version"
+  ((major >= MIN_FISH_MAJOR))
+}
+
+# Install fish from a source that tracks the current release, upgrading an
+# older fish in place.
+install_fish() {
 {{- if eq .chezmoi.os "darwin" }}
+  # `brew install` also upgrades a fish that is installed but outdated.
   brew install fish
 {{- else if eq .chezmoi.os "linux" }}
-{{-   if eq .chezmoi.osRelease.id "arch" }}
+{{-   $id := .chezmoi.osRelease.id }}
+{{-   $like := splitList " " (get .chezmoi.osRelease "idLike") }}
+{{-   if or (eq $id "arch") (has "arch" $like) }}
   sudo pacman -S --needed --noconfirm fish
-{{-   else if has .chezmoi.osRelease.id (list "debian" "ubuntu") }}
+{{-   else if or (eq $id "ubuntu") (has "ubuntu" $like) }}
+  # Ubuntu's own fish lags behind; the fish project's PPA tracks the 4.x releases.
+  sudo apt-get update -qq
+  sudo apt-get install -y software-properties-common
+  sudo add-apt-repository -y ppa:fish-shell/release-4
+  sudo apt-get update -qq
+  sudo apt-get install -y fish
+{{-   else if or (eq $id "debian") (has "debian" $like) }}
+  # Debian's own fish lags behind; the fish project's OBS repository tracks
+  # the 4.x releases. It is published per Debian major release.
+  local debian_release debian_major repo
+  local keyring=/etc/apt/keyrings/fish-release-4.asc
+  debian_release="$(cat /etc/debian_version)" # e.g. "12.7"
+  debian_major="${debian_release%%.*}"
+  [[ "$debian_major" =~ ^[0-9]+$ ]] ||
+    die "no fish repository for Debian release '$debian_release'; install fish $MIN_FISH_MAJOR by hand and apply again"
+  repo="https://download.opensuse.org/repositories/shells:/fish:/release:/4/Debian_$debian_major"
+  sudo apt-get update -qq
+  sudo apt-get install -y ca-certificates curl
+  sudo install -d -m 0755 /etc/apt/keyrings
+  curl -fsSL "$repo/Release.key" | sudo tee "$keyring" >/dev/null
+  echo "deb [signed-by=$keyring] $repo/ /" | sudo tee /etc/apt/sources.list.d/fish-release-4.list >/dev/null
   sudo apt-get update -qq
   sudo apt-get install -y fish
 {{-   else }}
-  echo "Unsupported Linux distro: {{ .chezmoi.osRelease.id }}" >&2
-  exit 1
+  die "unsupported Linux distro: {{ $id }}"
 {{-   end }}
 {{- else }}
-  echo "Unsupported OS: {{ .chezmoi.os }}" >&2
-  exit 1
+  die "unsupported OS: {{ .chezmoi.os }}"
 {{- end }}
-fi
+}
 
-FISH_BIN="$(command -v fish)"
+set_login_shell() {
+  FISH_BIN="$(command -v fish)"
 
-if ! grep -qxF "$FISH_BIN" /etc/shells; then
-  echo "$FISH_BIN" | sudo tee -a /etc/shells >/dev/null
-fi
+  if ! grep -qxF "$FISH_BIN" /etc/shells; then
+    echo "$FISH_BIN" | sudo tee -a /etc/shells >/dev/null
+  fi
 
-CURRENT_SHELL="$(getent passwd "$USER" 2>/dev/null | cut -d: -f7 || dscl . -read "/Users/$USER" UserShell 2>/dev/null | awk '{print $2}')"
-if [[ "$CURRENT_SHELL" != "$FISH_BIN" ]]; then
-  sudo chsh -s "$FISH_BIN" "$USER"
-fi
+  CURRENT_SHELL="$(getent passwd "$USER" 2>/dev/null | cut -d: -f7 || dscl . -read "/Users/$USER" UserShell 2>/dev/null | awk '{print $2}')"
+  if [[ "$CURRENT_SHELL" != "$FISH_BIN" ]]; then
+    sudo chsh -s "$FISH_BIN" "$USER"
+  fi
+}
+
+die() {
+  echo "setup-fish: $*" >&2
+  exit 1
+}
+
+main "$@"
