@@ -1,21 +1,32 @@
-# Homebrew (Linuxbrew + macOS)
-# https://github.com/orgs/Homebrew/discussions/4412#discussioncomment-8651316
-if test -d /home/linuxbrew/.linuxbrew
-    set -gx HOMEBREW_PREFIX /home/linuxbrew/.linuxbrew
-    set -gx HOMEBREW_CELLAR "$HOMEBREW_PREFIX/Cellar"
-    set -gx HOMEBREW_REPOSITORY "$HOMEBREW_PREFIX/Homebrew"
-else if test -d /opt/homebrew
-    set -gx HOMEBREW_PREFIX /opt/homebrew
-    set -gx HOMEBREW_CELLAR "$HOMEBREW_PREFIX/Cellar"
-    set -gx HOMEBREW_REPOSITORY "$HOMEBREW_PREFIX/homebrew"
-end
+# Homebrew, set up the way `brew shellenv fish` does but without running brew.
+# Apple Silicon first, then Intel macOS, then Linuxbrew: /home is an automount
+# on macOS, so probing the Linuxbrew prefix there is slow and comes last.
+for prefix in /opt/homebrew /usr/local /home/linuxbrew/.linuxbrew
+    test -x $prefix/bin/brew; or continue
 
-if set -q HOMEBREW_PREFIX; and test -d "$HOMEBREW_PREFIX"
-    fish_add_path -gP "$HOMEBREW_PREFIX/bin" "$HOMEBREW_PREFIX/sbin"
+    set -gx HOMEBREW_PREFIX $prefix
+    set -gx HOMEBREW_CELLAR $prefix/Cellar
+    # Apple Silicon keeps the repository in the prefix itself.
+    if test $prefix = /opt/homebrew
+        set -gx HOMEBREW_REPOSITORY $prefix
+    else
+        set -gx HOMEBREW_REPOSITORY $prefix/Homebrew
+    end
 
-    ! set -q MANPATH; and set MANPATH ''
-    set -gx MANPATH "$HOMEBREW_PREFIX/share/man" $MANPATH
+    # --move, because a nested login shell inherits a PATH in which macOS's
+    # path_helper has already pushed Homebrew behind /usr/bin.
+    fish_add_path -gmP $prefix/bin $prefix/sbin
 
-    ! set -q INFOPATH; and set INFOPATH ''
-    set -gx INFOPATH "$HOMEBREW_PREFIX/share/info" $INFOPATH
+    # man finds Homebrew's pages through PATH. A MANPATH that is set replaces
+    # that search unless it has an empty first entry.
+    if test -n "$MANPATH[1]"
+        set -gx MANPATH '' $MANPATH
+    end
+
+    set -q INFOPATH; or set INFOPATH ''
+    if not contains -- $prefix/share/info $INFOPATH
+        set -gx INFOPATH $prefix/share/info $INFOPATH
+    end
+
+    break
 end
