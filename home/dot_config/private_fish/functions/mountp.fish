@@ -9,7 +9,6 @@ function mountp --description 'Pick a partition, mount it, and cd into it'
     end
 
     set -l rows
-    set -l has_ntfs 0
     for line in (lsblk -rpno NAME,TYPE,SIZE,FSTYPE,LABEL,MOUNTPOINT)
         set -l p (string split ' ' -- $line)
         test (count $p) -ge 4; or continue
@@ -24,20 +23,11 @@ function mountp --description 'Pick a partition, mount it, and cd into it'
         set -l tag ''
         test -n "$mp"; and set tag "→ $mp"
 
-        if test "$fstype" = ntfs -o "$fstype" = ntfs3
-            set has_ntfs 1
-        end
-
         set rows $rows (printf '%-14s %7s  %-8s  %-20s %s' $p[1] $p[3] $fstype $label $tag)
     end
 
     if test (count $rows) -eq 0
         echo "mountp: no mountable partitions found" >&2
-        return 1
-    end
-
-    if test $has_ntfs -eq 1; and not type -q ntfs-3g
-        echo "mountp: NTFS partitions detected but 'ntfs-3g' is not installed" >&2
         return 1
     end
 
@@ -53,6 +43,11 @@ function mountp --description 'Pick a partition, mount it, and cd into it'
         echo "Already mounted at $existing_mp"
         cd $existing_mp
         return
+    end
+
+    if test "$fstype" = ntfs -o "$fstype" = ntfs3; and not type -q ntfs-3g
+        echo "mountp: $dev is NTFS but 'ntfs-3g' is not installed" >&2
+        return 1
     end
 
     set -l slug
