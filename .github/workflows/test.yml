@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Install chezmoi
-        run: sh -c "$(curl -fsLS get.chezmoi.io/lb)"
+        run: sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"
 
       - name: Apply
         run: ~/.local/bin/chezmoi apply --source "$GITHUB_WORKSPACE" --no-tty --verbose
