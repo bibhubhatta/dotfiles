@@ -42,7 +42,10 @@ reveal = [
 extract = [
   { run = 'ya pub extract --list %s', desc = "Extract here", for = "unix" },
 ]
-play = [{ run = 'mpv --force-window %s', orphan = true, for = "unix" }]
+play = [
+  { run = 'mpv --force-window %s', orphan = true, desc = "Play", for = "linux" },
+  { run = 'open %s', desc = "Play", for = "macos" },
+]
 
 [open]
 # Deviations from the preset rules:
