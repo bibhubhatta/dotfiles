@@ -1,0 +1,11 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/bin/zsh
+# Remove the apps macOS pins to the Dock on a new machine. This runs once per
+# machine, so apps pinned afterwards stay.
+
+set -eufo pipefail
+
+defaults write com.apple.dock persistent-apps -array
+# killall fails when the process is not running, e.g. without a GUI session
+killall Dock || true
+{{ end }}
