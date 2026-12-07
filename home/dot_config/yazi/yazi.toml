@@ -89,11 +89,14 @@ prepend_previewers = [
   { url = "*.md", run = "glow" },
   { mime = "text/markdown", run = "glow" },
 
-  { mime = "application/x-executable", run = "hexyl" },
-  { mime = "application/x-pie-executable", run = "hexyl" },
-  { mime = "application/x-sharedlib", run = "hexyl" },
-  { mime = "application/x-object", run = "hexyl" },
-  { mime = "application/x-archive", run = "hexyl" },
+  # Yazi drops the "x-" prefix from MIME subtypes before matching, so
+  # application/x-executable is matched as application/executable.
+  { mime = "application/executable", run = "hexyl" },
+  { mime = "application/pie-executable", run = "hexyl" },
+  { mime = "application/sharedlib", run = "hexyl" },
+  { mime = "application/object", run = "hexyl" },
+  { mime = "application/archive", run = "hexyl" },
+  { mime = "application/mach-binary", run = "hexyl" },
   { mime = "application/octet-stream", run = "hexyl" },
 ]
 
