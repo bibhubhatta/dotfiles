@@ -22,18 +22,8 @@ jobs:
       - name: Install chezmoi
         run: sh -c "$(curl -fsLS get.chezmoi.io/lb)"
 
-      - name: Apply with scripts
-        if: runner.os == 'Linux'
+      - name: Apply
         run: ~/.local/bin/chezmoi apply --source "$GITHUB_WORKSPACE" --no-tty --verbose
-
-      # The macOS defaults script deletes whole preference domains and
-      # aborts when one is missing, so scripts stay excluded here until it
-      # is made idempotent. fish is installed directly instead.
-      - name: Apply files only
-        if: runner.os == 'macOS'
-        run: |
-          brew install fish
-          ~/.local/bin/chezmoi apply --source "$GITHUB_WORKSPACE" --no-tty --verbose --exclude=scripts
 
       - name: Verify
         run: ~/.local/bin/chezmoi verify --source "$GITHUB_WORKSPACE"
